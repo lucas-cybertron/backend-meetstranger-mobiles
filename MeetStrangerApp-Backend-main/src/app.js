@@ -138,12 +138,12 @@ process.on('SIGINT', async () => {
 const PORT = process.env.PORT || 3000;
 // Evita iniciar o servidor durante testes automatizados
 if (process.env.NODE_ENV !== 'test') {
-  server.listen(PORT, () => {
-    console.log(` Server running on port ${PORT}`);
-    console.log(` WebSocket server ready`);
-    console.log(` API Documentation: http://localhost:${PORT}/docs`);
-    console.log(` Database: SQLite`);
-  });
+ server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on port ${PORT}`);
+  console.log(`WebSocket server ready`);
+  console.log(`API Documentation: http://localhost:${PORT}/docs`);
+  console.log(`Database: SQLite`);
+});
 }
 // ===============================
 // EXPORTAÇÃO
