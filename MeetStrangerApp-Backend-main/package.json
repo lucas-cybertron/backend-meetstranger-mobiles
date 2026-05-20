@@ -25,7 +25,6 @@
     "pg": "^8.18.0",
     "socket.io": "^4.7.4",
     "socket.io-client": "^4.7.4",
-    "sqlite3": "^5.1.7",
     "swagger-ui-express": "^5.0.0",
     "uuid": "^9.0.1",
     "yamljs": "^0.3.0"

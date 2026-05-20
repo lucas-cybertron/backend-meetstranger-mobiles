@@ -4,15 +4,19 @@ const path = require('path');
 
 console.log('🚀 Setting up MeetStranger Backend...\n');
 
-// Install SQLite3 if not installed
-try {
-  console.log('📦 Installing SQLite3...');
-  execSync('npm install sqlite3', { stdio: 'inherit' });
-  console.log('✅ SQLite3 installed successfully\n');
-} catch (error) {
-  console.error('❌ Error installing SQLite3:', error.message);
+require('dotenv').config();
+
+if (!process.env.DATABASE_URL) {
+  console.error('❌ DATABASE_URL is not configured.');
+  console.error('Please create a .env file and add your PostgreSQL connection string.');
+  console.error('Example:');
+  console.error('DATABASE_URL=postgresql://user:password@localhost:5432/meetstranger');
+
   process.exit(1);
 }
+
+console.log('✅ DATABASE_URL found.');
+console.log('🐘 PostgreSQL configuration ready.');
 
 // Check if .env exists
 if (!fs.existsSync('.env')) {
