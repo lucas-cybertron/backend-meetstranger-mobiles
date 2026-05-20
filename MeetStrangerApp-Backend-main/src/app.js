@@ -17,6 +17,7 @@ const database = require('./database/database');            // Conexão com banc
 const authRoutes = require('./routes/auth.routes');         // Rotas de autenticação
 const chatRoutes = require('./routes/chat.routes');         // Rotas de chat
 const matchingRoutes = require('./routes/matching.routes'); // Rotas de matching
+const reportRoutes = require('./routes/report.routes');       // Rotas de report
 const websocketService = require('./services/websocket.service'); // Serviço de WebSocket
 // ===============================
 // INICIALIZAÇÃO DO SERVIDOR
@@ -26,9 +27,10 @@ const app = express();
 // Cria o servidor HTTP baseado no Express
 const server = http.createServer(app);
 // Inicializa o Socket.IO com configuração de CORS aberta
+const allowedOrigins = process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : '*';
 const io = socketIo(server, {
   cors: {
-    origin: "*",
+    origin: allowedOrigins,
     methods: ["GET", "POST"]
   }
 });
@@ -47,9 +49,9 @@ app.set('trust proxy', 1);
 // ===============================
 // Protege a aplicação com headers de segurança
 app.use(helmet());
-// Habilita CORS para qualquer origem
+// Habilita CORS com origens configuráveis via ALLOWED_ORIGINS
 app.use(cors({
-  origin: "*"
+  origin: process.env.NODE_ENV === 'production' ? allowedOrigins : '*'
 }));
 // Permite receber JSON com limite de tamanho
 app.use(express.json({ limit: '10mb' }));
@@ -87,6 +89,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
 // Rotas de matching (pareamento)
 app.use('/api/matching', matchingRoutes);
+// Rotas de report
+app.use('/api/chat/rooms', reportRoutes);
 // ===============================
 // HEALTH CHECK
 // ===============================

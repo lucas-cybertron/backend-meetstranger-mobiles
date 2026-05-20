@@ -81,7 +81,7 @@ class WebSocketService {
         const { category } = data;
 
         // Valida se a categoria é uma das opções aceitas pelo sistema
-        if (!category || !['jogos', 'series', 'filmes', 'games', 'movies', 'shows'].includes(category)) {
+        if (!category || !['jogos', 'series', 'filmes', 'games', 'movies', 'shows', 'series'].includes(category)) {
           // Registra a categoria inválida no console
           console.log(`❌ Invalid category: ${category}`);
 
@@ -94,7 +94,8 @@ class WebSocketService {
         const categoryMap = {
           'games': 'jogos',   // "games" em inglês vira "jogos" em português
           'movies': 'filmes', // "movies" em inglês vira "filmes" em português
-          'shows': 'series'   // "shows" em inglês vira "series" em português
+          'shows': 'series',  // "shows" em inglês vira "series" em português
+          'series': 'series'  // "series" já está correto
         };
 
         // Converte a categoria para português caso esteja em inglês; mantém se já estiver em português
