@@ -27,12 +27,19 @@ const app = express();
 // Cria o servidor HTTP baseado no Express
 const server = http.createServer(app);
 // Inicializa o Socket.IO com configuração de CORS aberta
-const allowedOrigins = process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : '*';
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(origin => origin.trim())
+  : ['*'];
+
+const corsOrigin = process.env.NODE_ENV === 'production'
+  ? allowedOrigins
+  : '*';
+
 const io = socketIo(server, {
   cors: {
-    origin: allowedOrigins,
-    methods: ["GET", "POST"]
-  }
+    origin: corsOrigin,
+    methods: ['GET', 'POST'],
+  },
 });
 // ===============================
 // CONEXÃO COM BANCO DE DADOS
@@ -51,7 +58,7 @@ app.set('trust proxy', 1);
 app.use(helmet());
 // Habilita CORS com origens configuráveis via ALLOWED_ORIGINS
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' ? allowedOrigins : '*'
+  origin: corsOrigin,
 }));
 // Permite receber JSON com limite de tamanho
 app.use(express.json({ limit: '10mb' }));
@@ -136,14 +143,14 @@ process.on('SIGINT', async () => {
 // ===============================
 // Define porta (env ou padrão 3000)
 const PORT = process.env.PORT || 3000;
-// Evita iniciar o servidor durante testes automatizados
+
 if (process.env.NODE_ENV !== 'test') {
- server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log(`WebSocket server ready`);
-  console.log(`API Documentation: http://localhost:${PORT}/docs`);
-  console.log(`Database: SQLite`);
-});
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on port ${PORT}`);
+    console.log(`WebSocket server ready`);
+    console.log(`API Documentation: http://localhost:${PORT}/docs`);
+    console.log(`Database: PostgreSQL`);
+  });
 }
 // ===============================
 // EXPORTAÇÃO
