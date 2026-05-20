@@ -1,6 +1,7 @@
 const request = require('supertest');
-const app = require('../src/app');
-const database = require('../src/database/database');
+
+const app = require('./app');
+const database = require('./database/database');
 
 describe('MeetStranger API', () => {
   afterAll(async () => {
@@ -11,7 +12,7 @@ describe('MeetStranger API', () => {
     const response = await request(app)
       .get('/api/health')
       .expect(200);
-    
+
     expect(response.body.status).toBe('healthy');
   });
 
@@ -19,14 +20,14 @@ describe('MeetStranger API', () => {
     const userData = {
       username: `testuser${Date.now()}`,
       email: `test${Date.now()}@example.com`,
-      password: 'testpass123'
+      password: 'testpass123',
     };
 
     const response = await request(app)
       .post('/api/auth/register')
       .send(userData)
       .expect(201);
-    
+
     expect(response.body.success).toBe(true);
     expect(response.body.data.token).toBeDefined();
   });
@@ -35,20 +36,20 @@ describe('MeetStranger API', () => {
     const userData = {
       username: `testuser${Date.now()}`,
       email: `test${Date.now()}@example.com`,
-      password: 'testpass123'
+      password: 'testpass123',
     };
 
     const registerRes = await request(app)
       .post('/api/auth/register')
       .send(userData);
-    
+
     const token = registerRes.body.data.token;
 
     const response = await request(app)
       .get('/api/matching/stats')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
-    
+
     expect(response.body.success).toBe(true);
     expect(response.body.data.jogos).toBeDefined();
     expect(response.body.data.series).toBeDefined();
