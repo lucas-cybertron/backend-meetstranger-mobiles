@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken } = require('../middleware/auth.middleware');
+const authMiddleware = require('../middleware/auth.middleware');
 const matchingService = require('../services/matching.service');
 
 // POST /api/chat/rooms/:id/report
-router.post('/:id/report', authenticateToken, async (req, res) => {
+router.post('/:id/report', authMiddleware, async (req, res) => {
   try {
     const { id: roomId } = req.params;
     const { reason, reportedUserId } = req.body;
