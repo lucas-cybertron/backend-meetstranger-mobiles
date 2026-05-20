@@ -4,19 +4,21 @@ const { v4: uuidv4 } = require('uuid');
 const waitingQueues = {
   jogos: [],
   series: [],
-  filmes: []
+  filmes: [],
 };
+
 const activeRooms = new Map();
 
 class MatchingService {
   joinQueue(userId, socketId, category) {
     console.log(`📥 joinQueue called: userId=${userId}, category=${category}`);
-    
+
     // Remove user from all queues if already exists
     this.leaveAllQueues(userId);
 
     // Check if there's someone waiting in this category
     const queue = waitingQueues[category];
+
     if (!queue) {
       console.log(`❌ Invalid category: ${category}`);
       throw new Error('Invalid category');
@@ -28,9 +30,10 @@ class MatchingService {
       // Match found!
       const partner = queue.shift();
       const roomId = uuidv4();
-      
+      const now = new Date();
+
       console.log(`🎯 Match found! Partner: ${partner.userId}, Room: ${roomId}`);
-      
+
       // Create room
       const room = {
         id: roomId,
@@ -40,44 +43,49 @@ class MatchingService {
         user1SocketId: partner.socketId,
         user2SocketId: socketId,
         status: 'active',
-        createdAt: new Date()
+        createdAt: now,
+        lastActivity: now,
       };
-      
+
       activeRooms.set(roomId, room);
+
       console.log(`🏠 Room created:`, room);
-      
+
       return {
         matched: true,
         roomId,
         category,
         partnerId: partner.userId,
-        partnerSocketId: partner.socketId
-      };
-    } else {
-      // Add to queue
-      const queueItem = {
-        userId,
-        socketId,
-        timestamp: Date.now()
-      };
-      
-      queue.push(queueItem);
-      console.log(`⏳ Added to queue. Position: ${queue.length}`);
-      
-      return {
-        matched: false,
-        category,
-        queuePosition: queue.length,
-        estimatedWait: this.calculateEstimatedWait(queue.length)
+        partnerSocketId: partner.socketId,
       };
     }
+
+    // Add to queue
+    const queueItem = {
+      userId,
+      socketId,
+      timestamp: Date.now(),
+    };
+
+    queue.push(queueItem);
+
+    console.log(`⏳ Added to queue. Position: ${queue.length}`);
+
+    return {
+      matched: false,
+      category,
+      queuePosition: queue.length,
+      estimatedWait: this.calculateEstimatedWait(queue.length),
+    };
   }
 
   leaveQueue(userId, category = null) {
     if (category) {
       const queue = waitingQueues[category];
+
       if (queue) {
         const index = queue.findIndex(item => item.userId === userId);
+
         if (index > -1) {
           queue.splice(index, 1);
           return true;
@@ -86,6 +94,7 @@ class MatchingService {
     } else {
       this.leaveAllQueues(userId);
     }
+
     return false;
   }
 
@@ -105,36 +114,51 @@ class MatchingService {
     );
   }
 
+  updateRoomActivity(roomId) {
+    const room = activeRooms.get(roomId);
+
+    if (!room) {
+      return false;
+    }
+
+    room.lastActivity = new Date();
+    activeRooms.set(roomId, room);
+
+    return true;
+  }
+
   leaveRoom(roomId, userId) {
     const room = activeRooms.get(roomId);
+
     if (room) {
       // Remove room completely (P2P dinâmico)
       activeRooms.delete(roomId);
-      
+
       // Get partner info before deleting
       const partnerId = room.user1Id === userId ? room.user2Id : room.user1Id;
       const partnerSocketId = room.user1Id === userId ? room.user2SocketId : room.user1SocketId;
-      
+
       return {
         ...room,
         partnerId,
         partnerSocketId,
         status: 'ended',
-        endedAt: new Date()
+        endedAt: new Date(),
       };
     }
+
     return null;
   }
 
   calculateEstimatedWait(queuePosition) {
     const avgWaitTime = 15; // seconds
     const estimatedSeconds = queuePosition * avgWaitTime;
-    
+
     if (estimatedSeconds < 60) {
       return `${estimatedSeconds}s`;
-    } else {
-      return `${Math.ceil(estimatedSeconds / 60)}m`;
     }
+
+    return `${Math.ceil(estimatedSeconds / 60)}m`;
   }
 
   getQueueStats() {
@@ -142,17 +166,22 @@ class MatchingService {
       jogos: waitingQueues.jogos.length,
       series: waitingQueues.series.length,
       filmes: waitingQueues.filmes.length,
-      activeRooms: activeRooms.size
+      activeRooms: activeRooms.size,
     };
   }
 
   // Limpar salas inativas (cleanup)
   cleanupInactiveRooms() {
     const now = Date.now();
-    const maxInactiveTime = 5 * 60 * 1000; // 5 minutos
-    
+
+    const maxInactiveTime = Number(process.env.ROOM_INACTIVE_TIMEOUT_MS)
+      || 15 * 60 * 1000; // 15 minutos
+
     for (const [roomId, room] of activeRooms.entries()) {
-      if (now - room.createdAt.getTime() > maxInactiveTime) {
+      const lastActivity = room.lastActivity || room.createdAt;
+
+      if (now - lastActivity.getTime() > maxInactiveTime) {
+        console.log(`🧹 Removing inactive room: ${roomId}`);
         activeRooms.delete(roomId);
       }
     }
